@@ -1,0 +1,28 @@
+// Generated file, DON'T EDIT IT
+package "draftcheck/moondraft"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn audit_json(String, Int32, Int32, Int32) -> String
+
+pub fn audit_range_json(String, Int32, Int32, Int32, Int32) -> String
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug, @json.ToJson)
+type Chapter
+
+#derive(@debug.Debug, @json.ToJson)
+type Finding
+
+#derive(@debug.Debug, @json.ToJson)
+type Report
+
+// Type aliases
+
+// Traits

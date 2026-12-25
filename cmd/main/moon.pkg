@@ -1,0 +1,5 @@
+import {
+  "draftcheck/moondraft" @draft,
+}
+
+pkgtype(kind: "executable")
