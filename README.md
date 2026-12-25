@@ -19,7 +19,7 @@ moon run --target js cmd/main -- examples/problems.txt
 
 ## 开发说明
 - MoonBit 核心负责所有规则与数据统计；JavaScript 仅用于本地读取 UTF-8 文件。
-- 本项目原型尚未报名、验收、发布。提交开源仓库前按正式章程核对授权、项目说明、开发记录、测试和许可证。
+- 本项目是独立开发的可运行原型；赛事申报、验收与奖励尚未确认。
 - 使用 AI 辅助开发；参赛者必须亲自理解并对最终实现负责。
 
 ## 参数
@@ -38,7 +38,7 @@ moon build --target js
 moon test --target js
 node scripts/smoke.mjs
 ```
-本地以 Windows、MoonBit 1.0.0-rc3 JS 后端和 Node.js 24 测试；CI 配置包含检查、构建、测试、端到端测试，但尚未推送执行。当前 module 名称为本地占位名；公开发布前由实际 GitHub/Mooncakes 所有者填写命名空间并选择适用许可证，禁止上传真实私人稿件。
+本地以 Windows、MoonBit 1.0.0-rc3 JS 后端和 Node.js 24 测试；CI 配置包含检查、构建、测试、端到端测试，但尚未推送执行。模块名为 ahh398375-code/moondraftcheck；不提交真实私人稿件。
 
 ## 许可证
 MIT；只针对本独立工具及虚构示例。用户输入的任何私人稿件不属于本项目。

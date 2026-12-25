@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "draftcheck/moondraft"
+package "ahh398375-code/moondraftcheck"
 
 import {
   "moonbitlang/core/debug",
