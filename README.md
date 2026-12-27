@@ -32,6 +32,63 @@ moon run --target js cmd/main -- examples/problems.txt
 ```
 仅使用虚构测试稿，默认不上传任何内容。命令行第一版从第1章起核对；核心函数支持自定义起始章、最低汉字数和重复段落最短长度。
 
+## 离线网页工作台（v0.3.0）
+
+在原有 CLI 之上新增面向作者的可视化工具，仍由同一 MoonBit 核心完成所有结构规则。
+
+1. 按上方官方工具链和 Node.js 24 的安装说明，确认 `moon version --all` 与 `node --version`。
+2. 在仓库根目录执行：
+
+```sh
+node scripts/build-web.mjs
+```
+
+3. 在文件管理器双击生成的 `_build/web/index.html`；现代 Chrome / Edge 可通过本地 file:// 直接打开。不需要 Web 服务器、额外前端依赖或网络。
+4. 点击「正常示例」或「问题示例」立即体验；也可粘贴稿件、打开 UTF-8 TXT，选择长/短篇格式及起止章号。开始审阅后，查看章节统计、问题分类、精确行号及建议，或导出不含原文的 JSON。
+
+网页上限 2 MiB（UTF-8 字节数），CLI 上限 20 MiB；大型文稿请用 CLI。本工具不会调用远程服务或主动将稿件写入浏览器存储。报告、问题代码和字数口径以共享核心为准，不判断是否由 AI 写作、是否可签约、剧情好坏或错别字。
+
+### 架构
+
+| 位置 | 职责 |
+| --- | --- |
+| `scan.mbt` | MoonBit 核心：标题、章节、汉字/非空字符、重复正文、段首缩进、双引号、章号范围及完结标记 |
+| `cmd/main/main.mbt` | CLI 输入与参数，调用上述 MoonBit 核心 |
+| `cmd/web/main.mbt` | MoonBit JS 后端的薄桥接，将同一核心暴露给本地页面 |
+| `web/` | 页面模板、样式、输入与结果展示；没有重复实现稿件规则 |
+| `scripts/build-web.mjs` | 编译并组合单文件离线网页（生成物仅位于 `_build/web/`） |
+| `scan_wbtest.mbt`、`scripts/smoke.mjs`、`scripts/web-smoke.mjs` | 核心回归、真实 CLI 和网页桥接/实际浏览器验收 |
+
+### 复现与验证
+
+```sh
+moon check --target js
+moon build --target js
+moon test --target js
+node scripts/smoke.mjs
+node scripts/build-web.mjs
+node scripts/web-smoke.mjs
+moon package --list --frozen
+```
+
+若本机已装 Chromium 浏览器，可额外执行（Windows 示例；按实际安装路径调整）：
+
+```powershell
+node scripts/web-smoke.mjs --browser "C:\Program Files\Google\Chrome\Application\chrome.exe"
+```
+
+| 验证项 | 已实测及边界（2026-12-27，Windows 本地） |
+| --- | --- |
+| MoonBit 1.0.0-rc3 JS | check/build/20 个单测均通过 |
+| CLI 端到端 | 10 组检查通过，原样例哈希不变 |
+| 分享核心而非二次实现 | 网页桥接与 CLI 的 3 个完整 JSON 报告逐字段一致 |
+| 规模测试 | 400 章、3200 段、153600 汉字、545843 UTF-8 字节；计数准确且无异常提示，一次 Node 运行 502.1 ms。不是通用性能保证，可运行脚本获取所在设备实测值 |
+| 真实浏览器 | 本地 Chrome file:// 测试通过：两类样例、分类筛选、原文行选择、参数异常、TXT 读取、错误 UTF-8、大小限制、清空及报告导出；不依赖服务器 |
+| 未测试范围 | Safari/Firefox、所有操作系统、极限 20 MiB CLI 的实时性能、真实平台审核；不做未经核实的保证 |
+| GitHub CI | 远端 v0.2.0 已通过公开 [CI](https://github.com/ahh398375-code/MoonDraftCheck/actions/runs/52074770789)；本版 CI 源加入网页构建及桥接/规模测试，待实际推送后以 Actions 结果为准 |
+
+[验收演示要点（中文）](docs/验收要点.md) 记录可解释的技术设计、隐私及测试方式，供参赛者本人理解与演示。
+
 ## 开发说明
 - MoonBit 核心负责所有规则与数据统计；JavaScript 仅用于本地读取 UTF-8 文件。
 - 本项目是独立开发的可运行原型；赛事申报、验收与奖励尚未确认。

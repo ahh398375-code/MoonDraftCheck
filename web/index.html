@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>月稿检 · 稿件结构审阅工作台</title>
+<!--STYLE-->
+</head>
+<body>
+<header class="hero">
+ <div class="brand"><span class="mark" aria-hidden="true">月</span><div><span class="eyebrow">MOONDRAFTCHECK · 本地创作工具</span><h1>月稿检</h1></div></div>
+ <div class="hero-copy"><p>写完一篇，再认真看一遍。</p><span>检查章节、字数、重复、排版与完结标记；不是 AI 检测器。</span></div>
+ <div class="privacy"><span class="dot"></span>离线模式 · 原文不上传</div>
+</header>
+<main>
+ <section class="intro"><div><span class="eyebrow">稿件工作台 / 01</span><h2>从原稿到可复核的问题清单</h2><p>粘贴或打开 UTF-8 TXT，选择稿件格式，再查看准确的行号和修改方向。</p></div><span class="version">核心规则由 MoonBit 执行</span></section>
+ <div class="workspace">
+  <section class="card editor">
+   <div class="card-head"><div><span class="step">01</span><h3>输入稿件</h3></div><div class="actions"><label for="file" class="outline">打开 TXT</label><input id="file" type="file" accept=".txt,text/plain" hidden><button id="demoClean" class="plain" type="button">正常示例</button><button id="demoIssues" class="plain" type="button">问题示例</button></div></div>
+   <label class="sr-only" for="manuscript">稿件原文</label>
+   <textarea id="manuscript" rows="11" spellcheck="false" autocomplete="off" placeholder="在这里粘贴正文，保留原始换行与全角空格。&#10;&#10;第1章 归来&#10;　　正文……"></textarea>
+   <div class="editor-foot"><span id="inputInfo">尚未输入稿件</span><button id="clear" class="plain" type="button">清空</button></div>
+   <button id="audit" class="primary" type="button">开始审阅 <span aria-hidden="true">→</span></button>
+   <fieldset class="settings"><legend>检查设置</legend>
+    <div class="field format"><label for="format">稿件格式</label><select id="format"><option value="long">长篇 / 明确章标题</option><option value="short">短篇 / 导语及纯数字节号</option></select></div>
+    <div class="two"><div class="field"><label for="start">起始章号</label><input id="start" type="number" min="1" max="9999" value="1"></div><div class="field"><label for="end">末章号（0 不限定）</label><input id="end" type="number" min="0" max="9999" value="0"></div></div>
+    <div class="two"><div class="field"><label for="minHan">每章最低汉字（0 关闭）</label><input id="minHan" type="number" min="0" max="1000000" value="0"></div><div class="field"><label for="repeatMin">重复段最低非空字符</label><input id="repeatMin" type="number" min="1" max="1000000" value="20"></div></div>
+   </fieldset>
+   <p class="help">网页单次文本上限 2 MiB；更长稿件请使用 CLI（20 MiB）。统计不等同平台字数。</p>
+  </section>
+  <section class="card report">
+   <div class="card-head"><div><span class="step">02</span><h3>审阅结果</h3></div><button id="download" class="outline" type="button" disabled>导出 JSON</button></div>
+   <p id="status" class="status" aria-live="polite">等待输入。原稿只会交给本地 MoonBit 核心。</p>
+   <div class="stats">
+    <div class="stat"><span>识别章节</span><strong id="chapterCount">—</strong></div>
+    <div class="stat"><span>正文汉字</span><strong id="hanCount">—</strong></div>
+    <div class="stat"><span>非空字符</span><strong id="charCount">—</strong></div>
+    <div class="stat accent"><span>待核对问题</span><strong id="issueCount">—</strong></div>
+   </div>
+   <p id="completion" class="completion">完结标记：待检查</p>
+   <div class="report-section">
+    <div class="section-head"><h4>问题清单</h4><label class="sr-only" for="filter">筛选问题</label><select id="filter" disabled><option value="all">所有问题</option></select></div>
+    <div id="issues" class="issues"><div class="empty">完成审阅后，具体问题和修改建议会显示在这里。</div></div>
+    <button id="moreIssues" class="more" type="button" hidden>查看更多问题</button>
+   </div>
+   <div class="report-section">
+    <div class="section-head"><h4>章节统计</h4><span class="muted">正文汉字与段落</span></div>
+    <div class="table-wrap"><table><thead><tr><th>章节</th><th>起始行</th><th>汉字</th><th>非空字符</th><th>段落</th></tr></thead><tbody id="chapters"><tr><td colspan="5" class="empty">暂无统计</td></tr></tbody></table></div>
+    <button id="moreChapters" class="more" type="button" hidden>查看更多章节</button>
+   </div>
+  </section>
+ </div>
+ <section class="notes"><div><h3>可以检查什么</h3><p>缺章、重章、空章、过短章节、中文双引号、重复段落或章节正文，以及段首空格和完结标记位置。</p></div><div><h3>仍应由作者审阅</h3><p>情节逻辑、文笔、真实错别字、版权、平台审核结果不在本工具的自动判断范围内。每个提醒都需要按实际文稿复核。</p></div></section>
+</main>
+<footer>月稿检 · MoonBit / MIT <span>报告不含稿件原文 · 工具不主动保存原稿 · 无联网接口</span></footer>
+<noscript>请启用本地 JavaScript；核心规则由 MoonBit 编译，无需网络。</noscript>
+<!--ENGINE-->
+<!--EXAMPLES-->
+<!--APP-->
+</body>
+</html>

@@ -163,3 +163,45 @@ test "end marker is structural, optional and must be final" {
     .contains("END_MARKER_BEFORE_CHAPTER"),
   )
 }
+
+///|
+test "section and title boundaries with Arabic and Chinese numerals" {
+  assert_eq(chapter_number("第１２节：回家"), 12)
+  assert_eq(chapter_number("第一千零三章 尾声"), 1003)
+  assert_eq(chapter_number("第10回"), -1)
+  assert_eq(chapter_number("　　第3章不是标题"), -1)
+  assert_eq(chapter_number("第10000章"), -1)
+}
+
+///|
+test "Chinese dialogue punctuation and chapter boundary" {
+  let r = audit(
+    "第1章\n　　“甲说‘乙’。”\n　　丙。”\n　　“丁。\n第2章\n　　戊。",
+    1, 0, 20,
+  )
+  assert_eq(r.findings.map(fn(x) { x.code }), ["ORPHAN_QUOTE", "UNCLOSED_QUOTE"])
+  assert_eq(r.findings[0].line, 3)
+  assert_eq(r.findings[1].line, 4)
+}
+
+///|
+test "indentation exactly two fullwidth spaces" {
+  let r = audit(
+    "第1章\n　　甲。\n  乙。\n　　　丙。\n\t丁。", 1, 0, 20,
+  )
+  assert_eq(r.findings.map(fn(x) { x.code }), ["INDENT", "INDENT", "INDENT"])
+  assert_eq(r.findings.map(fn(x) { x.line }), [3, 4, 5])
+}
+
+///|
+test "normalized duplicated paragraphs and chapters preserve references" {
+  let r = audit(
+    "第1章\n　　这是一段有意复制的测试文字，用于验证去空白的规则。\n第2章\n　　这是一段有意 复制的测试文字，用于验证去空白的规则。",
+    1, 0, 20,
+  )
+  assert_eq(r.findings.map(fn(x) { x.code }), [
+    "DUPLICATE_PARAGRAPH", "DUPLICATE_CHAPTER_BODY",
+  ])
+  assert_eq(r.findings.map(fn(x) { x.line }), [4, 3])
+  assert_eq(r.chapters[0].han, r.chapters[1].han)
+}
