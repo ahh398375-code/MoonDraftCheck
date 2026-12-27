@@ -26,6 +26,7 @@ struct Report {
   findings : Array[Finding]
   han : Int32
   nonspace : Int32
+  end_marker_line : Int32
 }
 
 ///|
@@ -165,6 +166,37 @@ fn chapter_number(s : String) -> Int32 {
 }
 
 ///|
+// Bare Arabic/fullwidth number lines are ambiguous, so only the opt-in short
+// story mode accepts them. Leading whitespace always means body, not a title.
+fn bare_chapter_number(a : Array[Char]) -> Int32 {
+  let ns : Array[Char] = []
+  let mut trailing = false
+  for c in a {
+    if space(c) {
+      if ns.length() == 0 {
+        return -1
+      }
+      trailing = true
+    } else {
+      let n = c.to_int()
+      if trailing || !((n >= 48 && n <= 57) || (n >= 0xFF10 && n <= 0xFF19)) {
+        return -1
+      }
+      ns.push(c)
+    }
+  }
+  parse_num(ns)
+}
+
+///|
+fn is_end_marker(s : String) -> Bool {
+  s == "（完）" ||
+  s == "（全文完）" ||
+  s == "(完)" ||
+  s == "(全文完)"
+}
+
+///|
 fn normalize_body(line : Array[Char]) -> String {
   let b = StringBuilder()
   for c in line {
@@ -234,6 +266,17 @@ fn audit(
   min_han : Int32,
   repeat_min : Int32,
 ) -> Report {
+  audit_with_style(text, expected_start, min_han, repeat_min, false)
+}
+
+///|
+fn audit_with_style(
+  text : String,
+  expected_start : Int32,
+  min_han : Int32,
+  repeat_min : Int32,
+  short_style : Bool,
+) -> Report {
   let chapters : Array[Chapter] = []
   let findings : Array[Finding] = []
   let chapter_seen : Map[Int32, Int32] = Map([])
@@ -250,6 +293,8 @@ fn audit(
   let mut paras = 0
   let mut body = StringBuilder()
   let mut open_quote_line = 0
+  let mut end_marker_line = 0
+  let mut reported_trailing = false
   for raw in text.split("\n") {
     line_no += 1
     let raw_line = raw.to_owned()
@@ -262,7 +307,33 @@ fn audit(
     if normalized.length() == 0 {
       continue
     }
-    let next = chapter_number(line)
+    if is_end_marker(normalized) {
+      if end_marker_line > 0 {
+        add_issue(
+          findings, "DUPLICATE_END_MARKER", line_no, chapter, "重复完结标记",
+        )
+      } else {
+        end_marker_line = line_no
+        if chapter == 0 {
+          add_issue(
+            findings, "END_MARKER_BEFORE_CHAPTER", line_no, 0, "完结标记出现在章节之前",
+          )
+        }
+      }
+      continue
+    }
+    if end_marker_line > 0 && !reported_trailing {
+      add_issue(
+        findings, "TEXT_AFTER_END", line_no, chapter, "完结标记后还有非空内容",
+      )
+      reported_trailing = true
+    }
+    let explicit_next = chapter_number(line)
+    let next = if short_style && explicit_next < 0 {
+      bare_chapter_number(a)
+    } else {
+      explicit_next
+    }
     if next > 0 {
       if open_quote_line != 0 {
         add_issue(
@@ -311,12 +382,16 @@ fn audit(
       body = StringBuilder()
       continue
     }
-    if chapter == 0 {
+    let correct_indent = a.length() >= 3 &&
+      a[0] == '　' &&
+      a[1] == '　' &&
+      !space(a[2])
+    if chapter == 0 && !(short_style && correct_indent) {
       add_issue(
         findings, "UNASSIGNED_TEXT", line_no, 0, "正文出现在首个明确章标题之前",
       )
     }
-    if a.length() < 3 || a[0] != '　' || a[1] != '　' || space(a[2]) {
+    if !correct_indent {
       add_issue(
         findings, "INDENT", line_no, chapter, "正文首行须恰好两个全角空格",
       )
@@ -395,6 +470,7 @@ fn audit(
     findings,
     han: total_han,
     nonspace: total_nonspace,
+    end_marker_line,
   }
 }
 
@@ -417,7 +493,19 @@ fn audit_range(
   min_han : Int32,
   repeat_min : Int32,
 ) -> Report {
-  let r = audit(text, start, min_han, repeat_min)
+  audit_range_with_style(text, start, end, min_han, repeat_min, false)
+}
+
+///|
+fn audit_range_with_style(
+  text : String,
+  start : Int32,
+  end : Int32,
+  min_han : Int32,
+  repeat_min : Int32,
+  short_style : Bool,
+) -> Report {
+  let r = audit_with_style(text, start, min_han, repeat_min, short_style)
   if end == 0 {
     return r
   }
@@ -461,4 +549,18 @@ pub fn audit_range_json(
   repeat_min : Int32,
 ) -> String {
   @json.to_json(audit_range(text, start, end, min_han, repeat_min)).stringify()
+}
+
+///|
+// Short stories may contain a correctly indented lead-in and bare-number headings.
+pub fn audit_short_json(
+  text : String,
+  start : Int32,
+  end : Int32,
+  min_han : Int32,
+  repeat_min : Int32,
+) -> String {
+  @json.to_json(
+    audit_range_with_style(text, start, end, min_han, repeat_min, true),
+  ).stringify()
 }

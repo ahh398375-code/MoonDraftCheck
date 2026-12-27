@@ -112,3 +112,54 @@ test "relative line reference" {
   assert_eq(r.findings[0].line, 3)
   assert_eq(r.findings[0].code, "DUPLICATE_PARAGRAPH")
 }
+
+///|
+test "short format allows indented lead-in and bare numbered sections" {
+  let r = audit_range_with_style(
+    "　　开场。\n1\n　　甲。\n２\n　　乙。\n（完）", 1, 2, 0, 20,
+    true,
+  )
+  assert_eq(r.findings.length(), 0)
+  assert_eq(r.chapters.length(), 2)
+  assert_eq(r.chapters[0].han, 1)
+  assert_eq(r.chapters[1].han, 1)
+  assert_eq(r.han, 4)
+  assert_eq(r.end_marker_line, 6)
+}
+
+///|
+test "short format does not mask unindented preface or indented number" {
+  let r = audit_with_style("说明\n1\n　　2\n　　甲。", 1, 0, 20, true)
+  assert_eq(r.chapters.length(), 1)
+  assert_true(r.findings.map(fn(x) { x.code }).contains("INDENT"))
+  assert_true(r.findings.map(fn(x) { x.code }).contains("UNASSIGNED_TEXT"))
+  assert_eq(bare_chapter_number(chars("12 3")), -1)
+  assert_eq(bare_chapter_number(chars(" 2")), -1)
+  assert_eq(bare_chapter_number(chars("2  ")), 2)
+}
+
+///|
+test "bare numbers are not default chapter headings" {
+  let r = audit("1\n　　甲。", 1, 0, 20)
+  assert_eq(r.chapters.length(), 0)
+  assert_true(r.findings.map(fn(x) { x.code }).contains("NO_CHAPTER"))
+}
+
+///|
+test "end marker is structural, optional and must be final" {
+  let r = audit(
+    "第1章\n　　甲。\n（全文完）\n　　乙。\n(完)", 1, 0, 20,
+  )
+  assert_eq(r.han, 2)
+  assert_eq(r.end_marker_line, 3)
+  assert_eq(r.chapters[0].paragraphs, 2)
+  assert_eq(r.findings.map(fn(x) { x.code }), [
+    "TEXT_AFTER_END", "DUPLICATE_END_MARKER",
+  ])
+  assert_eq(audit("第1章\n　　甲。", 1, 0, 20).end_marker_line, 0)
+  assert_true(
+    audit("(完)\n第1章\n　　甲。", 1, 0, 20).findings
+    .map(fn(x) { x.code })
+    .contains("END_MARKER_BEFORE_CHAPTER"),
+  )
+}

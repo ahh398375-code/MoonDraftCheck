@@ -1,6 +1,6 @@
 name = "ahh398375-code/moondraftcheck"
 
-version = "0.1.0"
+version = "0.2.0"
 
 description = "Offline chapter integrity and formatting audit for Chinese manuscripts"
 
